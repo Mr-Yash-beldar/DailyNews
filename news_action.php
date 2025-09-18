@@ -56,7 +56,7 @@ function fetchNews(mysqli $mysqli)
 
     $whereSql = count($where) ? (' WHERE ' . implode(' AND ', $where)) : '';
 
-    // Count total
+
     $sqlCount = "SELECT COUNT(*) as cnt FROM daily_news" . $whereSql;
     $stmt = $mysqli->prepare($sqlCount);
     if ($stmt === false) {
@@ -72,7 +72,7 @@ function fetchNews(mysqli $mysqli)
     $totalRecords = (int) ($row['cnt'] ?? 0);
     $stmt->close();
 
-    // Fetch page rows
+
     $sql = "SELECT * FROM daily_news" . $whereSql . " ORDER BY News_Date DESC LIMIT ? OFFSET ?";
     $stmt = $mysqli->prepare($sql);
     if ($stmt === false) {

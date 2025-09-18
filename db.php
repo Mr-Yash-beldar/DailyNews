@@ -1,5 +1,4 @@
 <?php
-// db.php - mysqli connection
 $DB_HOST = 'localhost';
 $DB_USER = 'root';
 $DB_PASS = '';
@@ -11,7 +10,5 @@ if ($mysqli->connect_errno) {
     echo json_encode(['status' => 'error', 'message' => 'Database connection failed: ' . $mysqli->connect_error]);
     exit;
 }
-// Set charset to utf8mb4
 if (!$mysqli->set_charset('utf8mb4')) {
-    // Not fatal, but log or echo message if you prefer
 }

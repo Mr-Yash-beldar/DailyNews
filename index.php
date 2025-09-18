@@ -1,5 +1,4 @@
 <?php
-// index.php : Dashboard & UI
 require_once "db.php";
 ?>
 <!DOCTYPE html>
@@ -21,7 +20,6 @@ require_once "db.php";
             margin-top: 20px;
         }
 
-        /* Loading overlay */
         #loadingOverlay {
             position: fixed;
             top: 0;
@@ -88,7 +86,7 @@ require_once "db.php";
             }
         }
 
-        /* Card/thumbnail overrides */
+
         .news-card {
             margin-bottom: 20px;
         }
@@ -116,7 +114,6 @@ require_once "db.php";
         }
     </style>
     <script>
-        // Helpers to show/hide loading overlay globally
         function showLoading() { $("#loadingOverlay").show(); }
         function hideLoading() { $("#loadingOverlay").hide(); }
     </script>
@@ -136,6 +133,7 @@ require_once "db.php";
         <div class="page-header text-center">
             <h2>Daily News Management</h2>
         </div>
+        <div id="alertBox" class="mt-2"></div>
 
         <!-- Search & Filter -->
         <div class="row filters align-items-end" style="margin-bottom:15px;">
@@ -175,7 +173,7 @@ require_once "db.php";
         </nav>
     </div>
 
-    <!-- Modal Form (Add/Edit) -->
+    <!-- Modal  -->
     <div class="modal fade" id="newsModal" tabindex="-1">
         <div class="modal-dialog modal-lg">
             <form id="newsForm" enctype="multipart/form-data">

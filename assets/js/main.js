@@ -8,7 +8,6 @@ $(document).ready(function () {
 
   loadNews();
 
-  //cards
   function loadNews(page = 1) {
     let search = $("#search").val();
     let category = $("#filterCategory").val();
@@ -34,6 +33,19 @@ $(document).ready(function () {
     });
   }
 
+  function showAlert(message, type = "success") {
+    const $box = $("#alertBox");
+    $box.html(
+      `<div class="alert alert-${type} alert-dismissible fade show" role="alert">
+      ${escapeHtml(message)}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>`
+    );
+    setTimeout(() => {
+      $box.children(".alert").alert("close");
+    }, 3000);
+  }
+
   function escapeHtml(s) {
     return String(s || "").replace(/[&<>"']/g, function (c) {
       return {
@@ -49,6 +61,25 @@ $(document).ready(function () {
   function shortText(txt, max = 120) {
     const t = (txt || "").trim();
     return t.length > max ? t.substring(0, max - 1) + "…" : t;
+  }
+
+  function timeAgo(dateStr) {
+    if (!dateStr) return "";
+    const now = new Date();
+    const date = new Date(dateStr);
+    const diff = Math.floor((now - date) / 1000);
+    if (diff < 60) return "just now";
+    if (diff < 3600) return Math.floor(diff / 60) + " min ago";
+    if (diff < 86400) return Math.floor(diff / 3600) + " hr ago";
+    if (diff < 604800) return Math.floor(diff / 86400) + " days ago";
+    return date.toLocaleDateString();
+  }
+
+  function updateTimeAgo() {
+    $(".time-ago").each(function () {
+      const dateStr = $(this).data("date");
+      $(this).text(timeAgo(dateStr));
+    });
   }
 
   function renderGrid(items) {
@@ -67,53 +98,68 @@ $(document).ready(function () {
       const bgStyle = img
         ? `style="background-image:url('${img.replace(/'/g, "%27")}')"`
         : "";
-      const created = item.CreatedOn
-        ? new Date(item.CreatedOn).toLocaleString()
-        : "";
-      const updated = item.UpdatedOn
-        ? new Date(item.UpdatedOn).toLocaleString()
-        : "";
+      const created = item.CreatedOn ? item.CreatedOn : "";
+      const updated = item.UpdatedOn ? item.UpdatedOn : "";
       const dateLine =
         created || updated
-          ? `<div class="news-meta">${created ? "Created: " + created : ""}${
-              updated ? " · Updated: " + updated : ""
-            }</div>`
+          ? `<div class="news-meta">
+            ${
+              created
+                ? 'Created: <span class="time-ago" data-date="' +
+                  created +
+                  '"></span>'
+                : ""
+            }
+            ${
+              updated
+                ? ' · Updated: <span class="time-ago" data-date="' +
+                  updated +
+                  '"></span>'
+                : ""
+            }
+          </div>`
           : "";
 
-      // 3 cards per line on md+ screens
       const card = `
-        <div class="col-12 col-sm-6 col-md-4 mb-3">
-          <div class="card h-100 news-card" data-id="${item.News_Id}">
-            <div class="news-thumb" ${bgStyle}></div>
-            <div class="card-body">
-              <h5 class="card-title" style="margin-top:0;">${escapeHtml(
-                item.News_Title
-              )}</h5>
-              <div><span class="badge text-bg-primary">${escapeHtml(
+      <div class="col-12 col-sm-6 col-md-4 mb-3">
+        <div class="card h-100 news-card" data-id="${item.News_Id}">
+          <div class="news-thumb" ${bgStyle}></div>
+          <div class="card-body">
+            <h5 class="card-title" style="margin-top:0;">${escapeHtml(
+              item.News_Title
+            )}</h5>
+            <div>
+              <span class="badge text-bg-primary">${escapeHtml(
                 item.Category || ""
-              )}</span> <span class="text-muted">${escapeHtml(
-        item.News_Date || ""
-      )}</span></div>
-              <p class="card-text" style="margin-top:8px;">${escapeHtml(
-                shortText(item.News_Description, 160)
-              )}</p>
-              ${dateLine}
-              <div class="news-actions mt-2">
-                <button class="btn btn-sm btn-info editBtn" data-id="${
-                  item.News_Id
-                }">Edit</button>
-                <button class="btn btn-sm btn-danger deleteBtn" data-id="${
-                  item.News_Id
-                }">Delete</button>
-                <button class="btn btn-sm btn-outline-secondary viewBtn" data-id="${
-                  item.News_Id
-                }">View</button>
-              </div>
+              )}</span>
+              <span class="text-muted">${escapeHtml(
+                item.News_Date || ""
+              )}</span>
+            </div>
+            <p class="card-text" style="margin-top:8px;">${escapeHtml(
+              shortText(item.News_Description, 160)
+            )}</p>
+            ${dateLine}
+            <div class="news-actions mt-2">
+              <button class="btn btn-sm btn-info editBtn" data-id="${
+                item.News_Id
+              }">Edit</button>
+              <button class="btn btn-sm btn-danger deleteBtn" data-id="${
+                item.News_Id
+              }">Delete</button>
+              <button class="btn btn-sm btn-outline-secondary viewBtn" data-id="${
+                item.News_Id
+              }">View</button>
             </div>
           </div>
-        </div>`;
+        </div>
+      </div>`;
       $grid.append(card);
     });
+    updateTimeAgo();
+    if (!window._timeAgoInterval) {
+      window._timeAgoInterval = setInterval(updateTimeAgo, 60000);
+    }
   }
 
   function renderPagination(totalRecords, limit, currentPage) {
@@ -121,18 +167,18 @@ $(document).ready(function () {
     let html = "";
     const prevDisabled = currentPage <= 1 ? " disabled" : "";
     const nextDisabled = currentPage >= totalPages ? " disabled" : "";
-    // Previous
+
     html += `<li class="page-item${prevDisabled}"><a class="page-link pageBtnPrev" href="#" data-page="${Math.max(
       1,
       currentPage - 1
     )}" tabindex="-1">Previous</a></li>`;
-    // Numbered pages
+
     for (let i = 1; i <= totalPages; i++) {
       html += `<li class="page-item ${
         i === currentPage ? "active" : ""
       }"><a href="#" class="page-link pageBtn" data-page="${i}">${i}</a></li>`;
     }
-    // Next
+
     html += `<li class="page-item${nextDisabled}"><a class="page-link pageBtnNext" href="#" data-page="${Math.min(
       totalPages,
       currentPage + 1
@@ -140,7 +186,6 @@ $(document).ready(function () {
     $("#pagination").html(html);
   }
 
-  // ================= Pagination =================
   $(document).on("click", ".pageBtn", function (e) {
     e.preventDefault();
     let page = $(this).data("page");
@@ -152,19 +197,16 @@ $(document).ready(function () {
     loadNews(page);
   });
 
-  // ================= Search & Filters =================
   $("#search, #filterCategory, #filterStatus").on("keyup change", function () {
     loadNews();
   });
 
-  // ================= Open Add Form =================
   $("#btnAdd").click(function () {
     $("#newsForm")[0].reset();
     $("#News_Id").val("");
     $("#newsModalLabel").text("Add News");
   });
 
-  // ================= Save (Add/Edit) =================
   $("#newsForm").submit(function (e) {
     e.preventDefault();
     let formData = new FormData(this);
@@ -182,9 +224,8 @@ $(document).ready(function () {
         hideLoading();
       },
       success: function (res) {
-        alert(res.message);
+        showAlert(res.message, res.status === "success" ? "success" : "danger");
         if (res.status === "success") {
-          // Bootstrap 5 modal hide
           var modalEl = document.getElementById("newsModal");
           var modal =
             bootstrap.Modal.getInstance(modalEl) ||
@@ -194,12 +235,11 @@ $(document).ready(function () {
         }
       },
       error: function () {
-        alert("Failed to save.");
+        showAlert("Failed to save.", "danger");
       },
     });
   });
 
-  // ================= Edit =================
   $(document).on("click", ".editBtn", function () {
     let id = $(this).data("id");
     showLoading();
@@ -231,27 +271,27 @@ $(document).ready(function () {
             new bootstrap.Modal(modalEl);
           modal.show();
         } else {
-          alert(res.message);
+          showAlert(
+            res.message,
+            res.status === "success" ? "success" : "danger"
+          );
         }
       },
       error: function () {
-        alert("Failed to load record.");
+        showAlert("Failed to load record.", "danger");
       },
     });
   });
 
-  // ================= View (full detail) =================
   $(document).on(
     "click",
     ".viewBtn, .news-card .news-thumb, .news-card h5",
     function () {
-      // Navigate to detail page with id (optional enhancement could be a modal)
       let id = $(this).closest(".news-card").data("id") || $(this).data("id");
       if (id) window.location.href = "news.php?id=" + encodeURIComponent(id);
     }
   );
 
-  // ================= Delete =================
   $(document).on("click", ".deleteBtn", function (e) {
     e.stopPropagation();
     if (!confirm("Are you sure you want to delete this record?")) return;
@@ -266,13 +306,13 @@ $(document).ready(function () {
         hideLoading();
       },
       success: function (res) {
-        alert(res.message);
+        showAlert(res.message, res.status === "success" ? "success" : "danger");
         if (res.status === "success") {
           loadNews();
         }
       },
       error: function () {
-        alert("Failed to delete.");
+        showAlert("Failed to delete.", "danger");
       },
     });
   });
